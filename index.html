@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chama Simulator — Know What Your Money Is Really Doing</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root {
+    --green-deep: #0D2B1D;
+    --green-mid: #1A4D2E;
+    --green-light: #2E7D4F;
+    --gold: #C8973A;
+    --gold-light: #E8B95A;
+    --cream: #F9F6F0;
+    --white: #FFFFFF;
+    --text-dark: #0D1F14;
+    --text-mid: #3D5A47;
+    --text-muted: #7A9585;
+    --border: #D8E8DE;
+    --error: #C0392B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', serif;
+    background: var(--cream);
+    color: var(--text-dark);
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    background: var(--green-deep);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    font-family: 'Georgia', serif;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: var(--gold);
+    letter-spacing: 0.02em;
+  }
+  .logo span { color: var(--white); }
+  .nav-tag {
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* HERO */
+  .hero {
+    background: var(--green-deep);
+    padding: 3.5rem 2rem 4rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    border: 1px solid rgba(200,151,58,0.15);
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: -40px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    border: 1px solid rgba(200,151,58,0.1);
+  }
+  .hero-eyebrow {
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    color: var(--white);
+    font-weight: normal;
+    line-height: 1.2;
+    max-width: 600px;
+    margin: 0 auto 1rem;
+  }
+  .hero h1 em {
+    color: var(--gold);
+    font-style: normal;
+  }
+  .hero-sub {
+    font-family: system-ui, sans-serif;
+    font-size: 15px;
+    color: rgba(255,255,255,0.6);
+    max-width: 500px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* RING VISUAL */
+  .ring-container {
+    margin: 2.5rem auto 0;
+    width: 140px;
+    height: 140px;
+    position: relative;
+  }
+  .ring-svg { transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 10; }
+  .ring-fill {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 339.3;
+    stroke-dashoffset: 339.3;
+    transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+  .ring-label {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .ring-value {
+    font-size: 1.3rem;
+    font-weight: bold;
+    color: var(--gold);
+    display: block;
+  }
+  .ring-desc {
+    font-family: system-ui, sans-serif;
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* MAIN CONTENT */
+  .main { max-width: 720px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+  /* STEP INDICATOR */
+  .steps {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 2.5rem;
+    font-family: system-ui, sans-serif;
+  }
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .step-num {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+  .step-item.active .step-num { background: var(--green-deep); color: var(--gold); }
+  .step-item.active { color: var(--text-dark); font-weight: 500; }
+  .step-item.done .step-num { background: var(--green-light); color: var(--white); }
+  .step-line { flex: 1; height: 1px; background: var(--border); margin: 0 10px; }
+
+  /* CARD */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .card-title {
+    font-size: 1.1rem;
+    color: var(--green-deep);
+    margin-bottom: 0.3rem;
+  }
+  .card-subtitle {
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media(max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  label {
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+  }
+  input, select {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: 'Georgia', serif;
+    color: var(--text-dark);
+    background: var(--cream);
+    transition: border-color 0.2s;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--green-light); background: var(--white); }
+  input.error-field { border-color: var(--error); }
+  .field-hint {
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .error-msg {
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    color: var(--error);
+    display: none;
+  }
+
+  /* INVESTMENT TYPE SELECTOR */
+  .inv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 4px; }
+  .inv-option {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .inv-option:hover { border-color: var(--green-light); }
+  .inv-option.selected { border-color: var(--green-deep); background: #F0F7F2; }
+  .inv-option input[type=checkbox] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .inv-icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+  .inv-name {
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dark);
+    display: block;
+  }
+  .inv-rate {
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    color: var(--text-muted);
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* CTA BUTTON */
+  .btn-primary {
+    background: var(--green-deep);
+    color: var(--gold);
+    border: none;
+    padding: 14px 32px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: 'Georgia', serif;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.2s, transform 0.1s;
+    width: 100%;
+    justify-content: center;
+    margin-top: 1.5rem;
+  }
+  .btn-primary:hover { background: var(--green-mid); }
+  .btn-primary:active { transform: scale(0.99); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-secondary {
+    background: transparent;
+    color: var(--green-deep);
+    border: 1.5px solid var(--green-deep);
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: 'Georgia', serif;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+    justify-content: center;
+  }
+  .btn-secondary:hover { background: var(--green-deep); color: var(--gold); }
+
+  /* PAYMENT GATE */
+  .payment-gate {
+    background: var(--green-deep);
+    border-radius: 16px;
+    padding: 2rem;
+    text-align: center;
+    color: var(--white);
+    display: none;
+  }
+  .payment-gate h2 { font-size: 1.4rem; margin-bottom: 0.5rem; font-weight: normal; }
+  .payment-gate p { font-family: system-ui, sans-serif; font-size: 14px; color: rgba(255,255,255,0.65); margin-bottom: 1.5rem; line-height: 1.6; }
+  .price-badge {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--green-deep);
+    font-size: 2rem;
+    font-weight: bold;
+    padding: 0.5rem 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .price-badge small { font-size: 0.9rem; font-weight: normal; }
+  .pay-perks {
+    list-style: none;
+    text-align: left;
+    max-width: 320px;
+    margin: 0 auto 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pay-perks li {
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    color: rgba(255,255,255,0.75);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pay-perks li::before { content: '✓'; color: var(--gold); font-weight: bold; }
+  .btn-pay {
+    background: var(--gold);
+    color: var(--green-deep);
+    border: none;
+    padding: 14px 36px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-family: 'Georgia', serif;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    width: 100%;
+    max-width: 320px;
+  }
+  .btn-pay:hover { background: var(--gold-light); }
+  .btn-pay:active { transform: scale(0.99); }
+  .secure-note {
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    margin-top: 1rem;
+  }
+
+  /* RESULTS SECTION */
+  #results-section { display: none; }
+  .results-header {
+    text-align: center;
+    padding: 2rem 0 1.5rem;
+  }
+  .results-header h2 { font-size: 1.6rem; color: var(--green-deep); font-weight: normal; }
+  .results-header p { font-family: system-ui, sans-serif; font-size: 14px; color: var(--text-muted); margin-top: 0.4rem; }
+
+  /* SUMMARY CARDS */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .summary-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem 1rem;
+    text-align: center;
+  }
+  .summary-card.highlight { background: var(--green-deep); border-color: var(--green-deep); }
+  .summary-card .s-label {
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .summary-card.highlight .s-label { color: rgba(255,255,255,0.5); }
+  .summary-card .s-value {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: var(--green-deep);
+  }
+  .summary-card.highlight .s-value { color: var(--gold); font-size: 1.6rem; }
+
+  /* COMPARISON TABLE */
+  .section-label {
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+  }
+  th {
+    background: var(--green-deep);
+    color: var(--gold);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  th:first-child { border-radius: 8px 0 0 0; }
+  th:last-child { border-radius: 0 8px 0 0; }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dark);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #F9FBF9; }
+  .best-row td { background: #EDF7EE !important; font-weight: 600; }
+  .best-badge {
+    display: inline-block;
+    background: var(--green-light);
+    color: var(--white);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-left: 6px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  /* RECOMMENDATION BOX */
+  .rec-box {
+    border-left: 4px solid var(--gold);
+    background: #FFFBF2;
+    border-radius: 0 12px 12px 0;
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+  .rec-box h4 { font-size: 1rem; color: var(--green-deep); margin-bottom: 0.4rem; }
+  .rec-box p { font-family: system-ui, sans-serif; font-size: 13px; color: var(--text-mid); line-height: 1.6; }
+
+  /* YEARLY TABLE */
+  .yearly-scroll { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+
+  /* ACTION BUTTONS */
+  .action-row { display: flex; gap: 12px; margin-top: 1.5rem; flex-wrap: wrap; }
+  .action-row > * { flex: 1; min-width: 200px; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+  }
+
+  /* LOADING OVERLAY */
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13,43,29,0.85);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .loading-overlay.show { display: flex; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid rgba(200,151,58,0.3);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-family: system-ui, sans-serif; font-size: 14px; color: rgba(255,255,255,0.8); }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Processing payment...</div>
+</div>
+
+<nav>
+  <div class="logo"><span>Chama</span>Sim</div>
+  <div class="nav-tag">Investment Simulator</div>
+</nav>
+
+<div class="hero">
+  <div class="hero-eyebrow">For Kenyan Chamas</div>
+  <h1>Know what your money is <em>actually</em> doing</h1>
+  <p class="hero-sub">Input your chama details. Get a full investment projection across SACCOs, money market, fixed deposits, and more — with a shareable PDF report for your next meeting.</p>
+  <div class="ring-container">
+    <svg class="ring-svg" width="140" height="140" viewBox="0 0 120 120">
+      <circle class="ring-track" cx="60" cy="60" r="54"/>
+      <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="54"/>
+    </svg>
+    <div class="ring-label">
+      <span class="ring-value" id="ringValue">0%</span>
+      <span class="ring-desc">Growth</span>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- STEPS -->
+  <div class="steps">
+    <div class="step-item active" id="s1">
+      <div class="step-num">1</div>
+      <span>Chama details</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item" id="s2">
+      <div class="step-num">2</div>
+      <span>Pay KES 99</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item" id="s3">
+      <div class="step-num">3</div>
+      <span>Your report</span>
+    </div>
+  </div>
+
+  <!-- FORM CARD -->
+  <div class="card" id="formCard">
+    <div class="card-title">Tell us about your chama</div>
+    <div class="card-subtitle">All fields are used to calculate your projections accurately.</div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="chamaName">Chama name</label>
+        <input type="text" id="chamaName" placeholder="e.g. Jipange Wanawake" />
+        <div class="error-msg" id="err-chamaName">Enter your chama name</div>
+      </div>
+      <div class="field">
+        <label for="members">Number of members</label>
+        <input type="number" id="members" placeholder="e.g. 12" min="2" max="500" />
+        <div class="error-msg" id="err-members">Enter number of members (2–500)</div>
+      </div>
+      <div class="field">
+        <label for="contribution">Monthly contribution per member (KES)</label>
+        <input type="number" id="contribution" placeholder="e.g. 5000" min="100" />
+        <div class="error-msg" id="err-contribution">Enter a valid contribution amount</div>
+      </div>
+      <div class="field">
+        <label for="period">Investment period</label>
+        <select id="period">
+          <option value="1">1 year</option>
+          <option value="2">2 years</option>
+          <option value="3" selected>3 years</option>
+          <option value="5">5 years</option>
+          <option value="10">10 years</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="existing">Current savings / capital (KES)</label>
+        <input type="number" id="existing" placeholder="e.g. 200000" min="0" />
+        <div class="field-hint">Leave 0 if starting fresh</div>
+      </div>
+      <div class="field">
+        <label for="loanRevolving">Does your chama give out loans?</label>
+        <select id="loanRevolving">
+          <option value="no">No — we invest everything</option>
+          <option value="yes">Yes — revolving loan fund</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>Investment types to compare</label>
+        <div class="inv-grid" id="invGrid">
+          <label class="inv-option selected">
+            <input type="checkbox" value="sacco" checked onchange="toggleInv(this)">
+            <span class="inv-icon">🏦</span>
+            <span class="inv-name">SACCO</span>
+            <span class="inv-rate">12–15% p.a.</span>
+          </label>
+          <label class="inv-option selected">
+            <input type="checkbox" value="mmt" checked onchange="toggleInv(this)">
+            <span class="inv-icon">📈</span>
+            <span class="inv-name">Money Market</span>
+            <span class="inv-rate">10–13% p.a.</span>
+          </label>
+          <label class="inv-option selected">
+            <input type="checkbox" value="fixed" checked onchange="toggleInv(this)">
+            <span class="inv-icon">🔒</span>
+            <span class="inv-name">Fixed Deposit</span>
+            <span class="inv-rate">8–11% p.a.</span>
+          </label>
+          <label class="inv-option">
+            <input type="checkbox" value="tbill" onchange="toggleInv(this)">
+            <span class="inv-icon">🏛️</span>
+            <span class="inv-name">T-Bills / Bonds</span>
+            <span class="inv-rate">13–16% p.a.</span>
+          </label>
+          <label class="inv-option">
+            <input type="checkbox" value="nse" onchange="toggleInv(this)">
+            <span class="inv-icon">📊</span>
+            <span class="inv-name">NSE Shares</span>
+            <span class="inv-rate">8–18% p.a.</span>
+          </label>
+          <label class="inv-option">
+            <input type="checkbox" value="realestate" onchange="toggleInv(this)">
+            <span class="inv-icon">🏘️</span>
+            <span class="inv-name">Real Estate</span>
+            <span class="inv-rate">10–20% p.a.</span>
+          </label>
+        </div>
+        <div class="error-msg" id="err-inv" style="display:none;">Select at least one investment type</div>
+      </div>
+      <div class="field">
+        <label for="email">Your email (report will reference this)</label>
+        <input type="email" id="email" placeholder="you@example.com" />
+        <div class="error-msg" id="err-email">Enter a valid email</div>
+      </div>
+      <div class="field">
+        <label for="phone">M-Pesa phone number</label>
+        <input type="tel" id="phone" placeholder="07XXXXXXXX" />
+        <div class="error-msg" id="err-phone">Enter a valid Kenyan phone number</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="validateAndProceed()">
+      Preview my simulation →
+    </button>
+  </div>
+
+  <!-- PAYMENT GATE -->
+  <div class="payment-gate" id="paymentGate">
+    <h2>Your chama simulation is ready</h2>
+    <p>Unlock your full investment projection report — compare all vehicles side by side, see year-by-year growth, and get your chama's personalised recommendation.</p>
+    <div class="price-badge">KES 99 <small>once-off</small></div>
+    <ul class="pay-perks">
+      <li>Full projection across all investment types</li>
+      <li>Year-by-year growth table</li>
+      <li>Personalised recommendation for your chama</li>
+      <li>Downloadable PDF — ready for your next meeting</li>
+    </ul>
+    <button class="btn-pay" onclick="initiatePayment()">Pay KES 99 via M-Pesa / Card →</button>
+    <div class="secure-note">🔒 Secured by Flutterwave · Instant access on payment</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results-section">
+    <div class="results-header">
+      <h2 id="resultsTitle">Your chama investment report</h2>
+      <p id="resultsSubtitle"></p>
+    </div>
+
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <div class="card">
+      <div class="section-label">Investment comparison — projected value at end of period</div>
+      <div class="yearly-scroll">
+        <table id="comparisonTable"></table>
+      </div>
+    </div>
+
+    <div class="rec-box" id="recBox"></div>
+
+    <div class="card">
+      <div class="section-label">Year-by-year growth — best performing option</div>
+      <div class="yearly-scroll">
+        <table id="yearlyTable"></table>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-primary" onclick="downloadPDF()">⬇ Download PDF report</button>
+      <button class="btn-secondary" onclick="resetApp()">← Run another simulation</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  ChamaSim · Projections are estimates based on historical Kenyan market rates. Not financial advice. For guidance, consult a licensed CMA advisor.
+</footer>
+
+<script>
+// ---- INVESTMENT VEHICLE CONFIG ----
+const VEHICLES = {
+  sacco:       { name: 'SACCO',          rate: 0.135, icon: '🏦', note: 'Avg Kenyan SACCO dividend + interest' },
+  mmt:         { name: 'Money Market',   rate: 0.115, icon: '📈', note: 'CIC/Britam/NCBA money market avg' },
+  fixed:       { name: 'Fixed Deposit',  rate: 0.095, icon: '🔒', note: 'Tier-1 bank FD, 12-month' },
+  tbill:       { name: 'T-Bills/Bonds',  rate: 0.148, icon: '🏛️', note: '91-day T-bill & infrastructure bonds avg' },
+  nse:         { name: 'NSE Shares',     rate: 0.13,  icon: '📊', note: 'NSE 20-share index 5yr avg return' },
+  realestate:  { name: 'Real Estate',    rate: 0.15,  icon: '🏘️', note: 'Nairobi residential rental yield + appreciation' },
+};
+
+let selectedVehicles = ['sacco', 'mmt', 'fixed'];
+let chamaData = {};
+let paid = false;
+
+function toggleInv(cb) {
+  const label = cb.closest('.inv-option');
+  if (cb.checked) {
+    selectedVehicles.push(cb.value);
+    label.classList.add('selected');
+  } else {
+    selectedVehicles = selectedVehicles.filter(v => v !== cb.value);
+    label.classList.remove('selected');
+  }
+}
+
+// ---- RING ANIMATION ----
+function animateRing(pct) {
+  const circ = 339.3;
+  const fill = document.getElementById('ringFill');
+  const label = document.getElementById('ringValue');
+  fill.style.strokeDashoffset = circ - (circ * pct / 100);
+  label.textContent = Math.round(pct) + '%';
+}
+
+// Live ring preview as user types
+function updateRingPreview() {
+  const contrib = parseFloat(document.getElementById('contribution').value) || 0;
+  const members = parseFloat(document.getElementById('members').value) || 0;
+  const existing = parseFloat(document.getElementById('existing').value) || 0;
+  const years = parseFloat(document.getElementById('period').value) || 3;
+  if (contrib > 0 && members > 0) {
+    const monthly = contrib * members;
+    const total = monthly * 12 * years + existing;
+    const grown = total * Math.pow(1 + 0.135, years);
+    const pct = Math.min(((grown - total) / total * 100), 100);
+    animateRing(pct);
+  }
+}
+['contribution','members','period','existing'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateRingPreview);
+});
+
+// ---- VALIDATION ----
+function validateAndProceed() {
+  let valid = true;
+
+  const fields = [
+    { id: 'chamaName', check: v => v.trim().length > 1 },
+    { id: 'members', check: v => v >= 2 && v <= 500 },
+    { id: 'contribution', check: v => v >= 100 },
+    { id: 'email', check: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
+    { id: 'phone', check: v => /^(07|01|2547|2541)\d{8,9}$/.test(v.replace(/\s/g,'')) },
+  ];
+
+  fields.forEach(({ id, check }) => {
+    const el = document.getElementById(id);
+    const errEl = document.getElementById('err-' + id);
+    if (!check(el.value)) {
+      el.classList.add('error-field');
+      if (errEl) errEl.style.display = 'block';
+      valid = false;
+    } else {
+      el.classList.remove('error-field');
+      if (errEl) errEl.style.display = 'none';
+    }
+  });
+
+  if (selectedVehicles.length === 0) {
+    document.getElementById('err-inv').style.display = 'block';
+    valid = false;
+  } else {
+    document.getElementById('err-inv').style.display = 'none';
+  }
+
+  if (!valid) return;
+
+  chamaData = {
+    name: document.getElementById('chamaName').value.trim(),
+    members: parseFloat(document.getElementById('members').value),
+    contribution: parseFloat(document.getElementById('contribution').value),
+    period: parseFloat(document.getElementById('period').value),
+    existing: parseFloat(document.getElementById('existing').value) || 0,
+    loanRevolving: document.getElementById('loanRevolving').value,
+    email: document.getElementById('email').value,
+    phone: document.getElementById('phone').value,
+    vehicles: [...selectedVehicles],
+  };
+
+  document.getElementById('formCard').style.display = 'none';
+  document.getElementById('paymentGate').style.display = 'block';
+  updateStep(2);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateStep(n) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('s' + i);
+    el.classList.remove('active', 'done');
+    if (i < n) el.classList.add('done');
+    if (i === n) el.classList.add('active');
+  });
+}
+
+// ---- PAYMENT ----
+function initiatePayment() {
+  // Flutterwave inline checkout
+  // In production replace with your real public key
+  const FLW_PUBLIC_KEY = 'FLWPUBK_TEST-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX-X';
+
+  // Check if Flutterwave is loaded; if not, load it
+  if (typeof FlutterwaveCheckout === 'undefined') {
+    showLoading('Loading payment gateway...');
+    const script = document.createElement('script');
+    script.src = 'https://checkout.flutterwave.com/v3.js';
+    script.onload = () => { hideLoading(); openFlutterwave(FLW_PUBLIC_KEY); };
+    script.onerror = () => { hideLoading(); simulatePaymentSuccess(); }; // fallback for demo
+    document.head.appendChild(script);
+  } else {
+    openFlutterwave(FLW_PUBLIC_KEY);
+  }
+}
+
+function openFlutterwave(pubKey) {
+  try {
+    FlutterwaveCheckout({
+      public_key: pubKey,
+      tx_ref: 'CHAMASIM-' + Date.now(),
+      amount: 99,
+      currency: 'KES',
+      payment_options: 'mpesa,card,ussd',
+      customer: {
+        email: chamaData.email,
+        phone_number: chamaData.phone,
+        name: chamaData.name + ' Chama',
+      },
+      customizations: {
+        title: 'ChamaSim Report',
+        description: 'Chama investment simulation report for ' + chamaData.name,
+        logo: '',
+      },
+      callback: function(data) {
+        if (data.status === 'successful' || data.status === 'completed') {
+          simulatePaymentSuccess();
+        }
+      },
+      onclose: function() {},
+    });
+  } catch(e) {
+    // Demo mode — Flutterwave key not set
+    simulatePaymentSuccess();
+  }
+}
+
+function simulatePaymentSuccess() {
+  showLoading('Generating your report...');
+  setTimeout(() => {
+    hideLoading();
+    paid = true;
+    document.getElementById('paymentGate').style.display = 'none';
+    showResults();
+    updateStep(3);
+  }, 1800);
+}
+
+function showLoading(msg) {
+  document.getElementById('loadingText').textContent = msg;
+  document.getElementById('loadingOverlay').classList.add('show');
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('show');
+}
+
+// ---- CALCULATIONS ----
+function calcFV(existing, monthly, rate, years) {
+  // Future value: existing grows at rate, plus monthly contributions compounding monthly
+  const monthlyRate = rate / 12;
+  const months = years * 12;
+  const fvExisting = existing * Math.pow(1 + rate, years);
+  const fvContribs = monthly * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+  return fvExisting + fvContribs;
+}
+
+function fmt(n) {
+  return 'KES ' + Math.round(n).toLocaleString('en-KE');
+}
+function fmtNum(n) {
+  return Math.round(n).toLocaleString('en-KE');
+}
+
+function showResults() {
+  const { name, members, contribution, period, existing, vehicles, loanRevolving } = chamaData;
+  const monthly = contribution * members;
+  const totalContributed = monthly * 12 * period + existing;
+
+  // Build comparison data
+  const results = vehicles.map(key => {
+    const v = VEHICLES[key];
+    const fv = calcFV(existing, monthly, v.rate, period);
+    const gain = fv - totalContributed;
+    const returnPct = ((fv / totalContributed) - 1) * 100;
+    return { key, ...v, fv, gain, returnPct };
+  }).sort((a, b) => b.fv - a.fv);
+
+  const best = results[0];
+
+  // Update ring
+  animateRing(Math.min(best.returnPct, 100));
+
+  // Title
+  document.getElementById('resultsTitle').textContent = name + ' — Investment Report';
+  document.getElementById('resultsSubtitle').textContent =
+    members + ' members · KES ' + fmtNum(monthly) + '/month total · ' + period + '-year horizon';
+
+  // Summary cards
+  const summaryGrid = document.getElementById('summaryGrid');
+  summaryGrid.innerHTML = `
+    <div class="summary-card">
+      <div class="s-label">Total contributed</div>
+      <div class="s-value" style="font-size:1.1rem">${fmt(totalContributed)}</div>
+    </div>
+    <div class="summary-card highlight">
+      <div class="s-label">Best projected value</div>
+      <div class="s-value">${fmt(best.fv)}</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">Max gain</div>
+      <div class="s-value" style="color:var(--green-light)">${fmt(best.gain)}</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">Best return</div>
+      <div class="s-value" style="color:var(--green-light)">${best.returnPct.toFixed(1)}%</div>
+    </div>
+  `;
+
+  // Comparison table
+  const compTable = document.getElementById('comparisonTable');
+  compTable.innerHTML = `
+    <thead>
+      <tr>
+        <th>Investment type</th>
+        <th>Rate (avg)</th>
+        <th>Projected value</th>
+        <th>Total gain</th>
+        <th>Return %</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${results.map((r, i) => `
+        <tr class="${i === 0 ? 'best-row' : ''}">
+          <td>${r.icon} ${r.name}${i === 0 ? '<span class="best-badge">Best</span>' : ''}</td>
+          <td>${(r.rate * 100).toFixed(1)}%</td>
+          <td><strong>${fmt(r.fv)}</strong></td>
+          <td>${fmt(r.gain)}</td>
+          <td>${r.returnPct.toFixed(1)}%</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+
+  // Recommendation
+  const loanNote = loanRevolving === 'yes'
+    ? ' Since your chama runs a revolving loan fund, consider splitting: park 60% in ' + best.name + ' and keep 40% liquid in a money market fund for loan disbursements.'
+    : '';
+  document.getElementById('recBox').innerHTML = `
+    <h4>Our recommendation for ${name}</h4>
+    <p>Based on your ${period}-year horizon and KES ${fmtNum(monthly)}/month total contributions, <strong>${best.name}</strong> delivers the strongest projected return at ${best.returnPct.toFixed(1)}% — growing your chama from KES ${fmtNum(totalContributed)} contributed to <strong>${fmt(best.fv)}</strong>.${loanNote} Review rates annually and diversify across 2–3 vehicles once your capital exceeds KES 500,000.</p>
+  `;
+
+  // Yearly table for best vehicle
+  const yearlyTable = document.getElementById('yearlyTable');
+  let rows = '';
+  for (let y = 1; y <= period; y++) {
+    const val = calcFV(existing, monthly, best.rate, y);
+    const contributed = monthly * 12 * y + existing;
+    const gain = val - contributed;
+    rows += `<tr>
+      <td>Year ${y}</td>
+      <td>${fmt(contributed)}</td>
+      <td><strong>${fmt(val)}</strong></td>
+      <td style="color:var(--green-light)">${fmt(gain)}</td>
+    </tr>`;
+  }
+  yearlyTable.innerHTML = `
+    <thead>
+      <tr>
+        <th>Year</th>
+        <th>Total contributed</th>
+        <th>Projected value (${best.name})</th>
+        <th>Gain</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  `;
+
+  document.getElementById('results-section').style.display = 'block';
+  window.scrollTo({ top: 400, behavior: 'smooth' });
+
+  // Store for PDF
+  window._reportData = { results, best, totalContributed, monthly, period, name, members, contribution, existing };
+}
+
+// ---- PDF DOWNLOAD ----
+function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const { results, best, totalContributed, monthly, period, name, members, contribution } = window._reportData;
+
+  const green = [13, 43, 29];
+  const gold = [200, 151, 58];
+  const lightGreen = [46, 125, 79];
+  const white = [255, 255, 255];
+  const cream = [249, 246, 240];
+
+  // Header bar
+  doc.setFillColor(...green);
+  doc.rect(0, 0, 210, 40, 'F');
+
+  doc.setTextColor(...gold);
+  doc.setFontSize(20);
+  doc.setFont('helvetica', 'bold');
+  doc.text('ChamaSim Report', 14, 16);
+
+  doc.setTextColor(...white);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'normal');
+  doc.text(name + ' — Investment Simulation', 14, 25);
+
+  doc.setTextColor(180, 180, 180);
+  doc.setFontSize(9);
+  doc.text('Generated: ' + new Date().toLocaleDateString('en-KE', { day:'numeric', month:'long', year:'numeric' }), 14, 33);
+  doc.text('chamasim.co.ke', 170, 33);
+
+  // Summary boxes
+  let y = 50;
+  const summaries = [
+    ['Members', members],
+    ['Monthly total', 'KES ' + fmtNum(monthly)],
+    ['Period', period + ' years'],
+    ['Existing capital', 'KES ' + fmtNum(_reportData.existing)],
+  ];
+  const bw = 43;
+  summaries.forEach((s, i) => {
+    const x = 14 + i * (bw + 3);
+    doc.setFillColor(...cream);
+    doc.roundedRect(x, y, bw, 18, 2, 2, 'F');
+    doc.setTextColor(...green);
+    doc.setFontSize(7);
+    doc.setFont('helvetica', 'bold');
+    doc.text(s[0].toUpperCase(), x + 4, y + 6);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.text(String(s[1]), x + 4, y + 14);
+  });
+
+  // Highlighted best result
+  y += 26;
+  doc.setFillColor(...green);
+  doc.roundedRect(14, y, 182, 22, 3, 3, 'F');
+  doc.setTextColor(...gold);
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'bold');
+  doc.text('BEST PROJECTED OUTCOME', 20, y + 8);
+  doc.setFontSize(14);
+  doc.text(best.name + ' → ' + fmt(best.fv), 20, y + 17);
+  doc.setTextColor(200, 200, 200);
+  doc.setFontSize(8);
+  doc.text('Total return: ' + best.returnPct.toFixed(1) + '%  |  Gain: ' + fmt(best.gain), 120, y + 17);
+
+  // Comparison table
+  y += 30;
+  doc.setTextColor(...green);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Investment Comparison', 14, y);
+  y += 4;
+
+  doc.autoTable({
+    startY: y,
+    head: [['Investment Type', 'Avg Rate', 'Projected Value', 'Total Gain', 'Return %']],
+    body: results.map((r, i) => [
+      (i === 0 ? '★ ' : '') + r.name,
+      (r.rate * 100).toFixed(1) + '%',
+      fmt(r.fv),
+      fmt(r.gain),
+      r.returnPct.toFixed(1) + '%',
+    ]),
+    headStyles: { fillColor: green, textColor: gold, fontStyle: 'bold', fontSize: 9 },
+    bodyStyles: { fontSize: 9, textColor: [30, 30, 30] },
+    alternateRowStyles: { fillColor: [245, 250, 246] },
+    rowStyles: {},
+    didParseCell: (data) => {
+      if (data.row.index === 0 && data.section === 'body') {
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fillColor = [237, 247, 238];
+      }
+    },
+    margin: { left: 14, right: 14 },
+  });
+
+  // Year-by-year
+  y = doc.lastAutoTable.finalY + 10;
+  doc.setTextColor(...green);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Year-by-Year Growth — ' + best.name, 14, y);
+  y += 4;
+
+  const yearRows = [];
+  for (let yr = 1; yr <= period; yr++) {
+    const val = calcFV(_reportData.existing, monthly, best.rate, yr);
+    const contrib = monthly * 12 * yr + _reportData.existing;
+    yearRows.push(['Year ' + yr, fmt(contrib), fmt(val), fmt(val - contrib)]);
+  }
+
+  doc.autoTable({
+    startY: y,
+    head: [['Year', 'Total Contributed', 'Projected Value', 'Gain']],
+    body: yearRows,
+    headStyles: { fillColor: green, textColor: gold, fontStyle: 'bold', fontSize: 9 },
+    bodyStyles: { fontSize: 9 },
+    alternateRowStyles: { fillColor: [245, 250, 246] },
+    margin: { left: 14, right: 14 },
+  });
+
+  // Recommendation
+  y = doc.lastAutoTable.finalY + 10;
+  if (y > 240) { doc.addPage(); y = 20; }
+  doc.setFillColor(255, 251, 242);
+  doc.roundedRect(14, y, 182, 28, 3, 3, 'F');
+  doc.setDrawColor(...gold);
+  doc.setLineWidth(0.8);
+  doc.line(14, y, 14, y + 28);
+  doc.setTextColor(...green);
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Recommendation', 20, y + 8);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  const recText = 'Based on your ' + period + '-year horizon, ' + best.name + ' delivers the strongest projected return. ' +
+    'Review rates annually and consider diversifying across 2-3 vehicles once capital exceeds KES 500,000. ' +
+    'This report is for planning purposes — consult a licensed CMA advisor for formal financial advice.';
+  const lines = doc.splitTextToSize(recText, 170);
+  doc.text(lines, 20, y + 15);
+
+  // Footer
+  doc.setFillColor(...green);
+  doc.rect(0, 282, 210, 15, 'F');
+  doc.setTextColor(...gold);
+  doc.setFontSize(8);
+  doc.text('ChamaSim · chamasim.co.ke · Not financial advice — for informational purposes only', 14, 291);
+
+  doc.save(name.replace(/\s+/g, '_') + '_ChamaSim_Report.pdf');
+}
+
+// ---- RESET ----
+function resetApp() {
+  paid = false;
+  document.getElementById('formCard').style.display = 'block';
+  document.getElementById('paymentGate').style.display = 'none';
+  document.getElementById('results-section').style.display = 'none';
+  updateStep(1);
+  animateRing(0);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
